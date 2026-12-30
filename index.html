@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>막차</title>
+<meta name="claude:search" content="비 오는 밤 서울을 달리는 심야버스 1인칭 공포 게임. 버스 기사가 되어 앞길과 룸미러를 번갈아 보며 승객 사이에 숨은 귀신을 찾아 다음 정류장에서 내리게 한다. 무궁화 꽃이 피었습니다, 숨은 정체 찾기, 야간 운전 게임과 닮았다. A first-person night bus horror game set in rainy Seoul.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" as="image" href="ui/logo.webp"><link rel="preload" as="font" type="font/woff2" href="ui/brush.woff2" crossorigin>
+<style>@font-face{font-family:"Do Hyeon";font-weight:400;font-display:swap;src:url(ui/dohyeon.woff2) format("woff2")}@font-face{font-family:"Gothic A1";font-weight:400;font-display:swap;src:url(ui/gothic4.woff2) format("woff2")}@font-face{font-family:"Gothic A1";font-weight:600;font-display:swap;src:url(ui/gothic6.woff2) format("woff2")}@font-face{font-family:"Gothic A1";font-weight:800;font-display:swap;src:url(ui/gothic8.woff2) format("woff2")}@font-face{font-family:"Nanum Pen Script";font-weight:400;font-display:swap;src:url(ui/pen.woff2) format("woff2")}
+@font-face{font-family:"LGE";src:url(ui/lge.woff2) format("woff2")}@font-face{font-family:"LG";src:url(ui/lg.woff2) format("woff2")}
+:root{--ink:#eef6f2;--mint:#bfe3d6;--dim:#93a5a3;--red:#ff4a3d;--glass:rgba(8,13,16,.72)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#06090c;color:var(--ink);color-scheme:dark;font:16px/1.55 "Gothic A1","Noto Sans KR",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+h1,h2,.sign{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:8px;padding:10px 18px;background:rgba(255,255,255,.12);cursor:pointer}
+button:hover{background:rgba(255,255,255,.2)}button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.go{background:var(--ink);color:#0a1113;font-weight:800;font-size:18px;padding:13px 26px}.go:hover{background:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}canvas.flip{transform:scaleX(-1)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<style>
+#frame{position:fixed;inset:max(6vh,76px) 3vw max(14vh,88px);border-radius:44px/60px;box-shadow:0 0 0 7px #15191c,0 0 0 10px #2b3236,0 0 0 200vmax #030506,inset 0 0 50px 8px rgba(0,0,0,.6);pointer-events:none}
+#tag{position:fixed;transform:translate(-50%,-100%);background:var(--glass);padding:6px 12px;border-radius:6px;font-size:14px;white-space:nowrap;pointer-events:none}
+#pin,#pin2{position:fixed;width:74px;height:74px;margin:-37px;border:4px solid var(--red);border-radius:50%;pointer-events:none}
+#pin::after,#pin2::after{content:"하차";white-space:nowrap;position:absolute;left:50%;top:-30px;transform:translateX(-50%);background:var(--red);padding:0 8px;border-radius:4px;font:16px/24px "Do Hyeon","Noto Sans KR",sans-serif}
+#ej{position:fixed;transform:translateX(-50%);background:var(--red);color:#fff;font:400 20px/1 'Do Hyeon','Noto Sans KR',sans-serif;padding:12px 18px;box-shadow:0 4px 18px rgba(0,0,0,.6);z-index:2}#ej:hover{background:#ff6a5f}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{position:absolute}#hud button{pointer-events:auto}
+#next{left:18px;top:14px;text-shadow:0 2px 10px #000}#next b{display:block;font:400 30px/1.1 "Do Hyeon","Noto Sans KR",sans-serif}#next span{font-size:15px;color:var(--mint);font-variant-numeric:tabular-nums}
+#stat{right:18px;top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}
+.pips{background:var(--glass);border-radius:8px;padding:9px 12px;font-size:14px;line-height:24px;display:flex;gap:8px;align-items:center}.pips i{width:12px;height:20px;border-radius:3px;background:var(--mint);display:block}.pips i.x{background:rgba(255,255,255,.15)}
+#msg{left:50%;top:max(142px,24%);transform:translateX(-50%);width:min(92vw,620px);text-align:center;font-size:21px;font-weight:600;text-shadow:0 2px 14px #000,0 0 4px #000;transition:opacity .35s}
+#ln{left:50%;top:max(84px,13%);transform:translateX(-50%);background:rgba(45,49,52,.94);color:#f1f5f4;padding:10px 18px;border-radius:8px;font:400 20px/1.1 'Do Hyeon','Noto Sans KR',sans-serif;white-space:nowrap}#ln.ok{color:var(--mint)}
+#mb{left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--glass);box-shadow:inset 0 0 0 2px rgba(191,227,214,.5);font-weight:600;padding:12px 22px;white-space:nowrap}
+kbd{font:600 13px/1 "Gothic A1",sans-serif;background:rgba(255,255,255,.18);border-radius:4px;padding:4px 7px;margin-right:6px}
+.st{bottom:max(18px,env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;padding:0;background:var(--glass);display:none}.st svg{width:30px;height:30px}
+@media (pointer:coarse){.st{display:block}kbd{display:none}#frame{inset:9vh 3vw 24vh}}
+#frame:not([hidden])~#hud #msg{top:auto;bottom:max(17vh,128px)}@media (max-width:620px){#next b{font-size:23px}.pips{padding:7px 9px;font-size:13px}#stat button{padding:8px 11px;font-size:14px}#msg{font-size:18px}#frame{border-radius:28px;inset:16vh 3vw 22vh}#mb{padding:12px 14px;font-size:15px}}
+</style>
+<div id="frame" hidden></div><div id="pin" hidden></div><div id="pin2" hidden></div><div id="tag" hidden></div><button id="ej" hidden>하차시키기</button>
+<div id="hud" hidden>
+  <div id="next"><b id="nx"></b><span id="rem"></span></div>
+  <div id="stat"><div class="pips" id="tk"></div><div class="pips" id="hp"></div><button id="bM">설정</button></div>
+  <div id="msg" role="status"></div><div id="ln" hidden></div>
+  <button class="st" id="sl" style="left:18px" aria-label="왼쪽으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4 7 12l8 8"/></svg></button>
+  <button id="mb"><kbd>Space</kbd><span id="mbt">룸미러 보기</span></button>
+  <button class="st" id="sr" style="right:18px" aria-label="오른쪽으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m9 4 8 8-8 8"/></svg></button>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;overflow:auto;display:grid;padding:max(5vh,20px) max(6vw,18px)}
+#title{place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 50%,rgba(3,6,8,.80),rgba(3,6,8,.42) 58%,rgba(3,6,8,.72))}#title h1{font-size:clamp(64px,11vw,116px)}
+#ask{font:400 clamp(26px,4.4vw,40px)/1.2 "Do Hyeon","Noto Sans KR",sans-serif;margin:26px 0 20px}#title.first #ask,#title.load #ask{display:none}#title.first h1,#title.load h1{margin-bottom:30px}#start{min-width:220px;min-height:62px;font:400 30px/1 "Do Hyeon","Noto Sans KR",sans-serif;letter-spacing:.06em}#title.load #start,#title.load #start:disabled{background:none;box-shadow:none;color:var(--ink);opacity:1;letter-spacing:.02em;font-size:clamp(40px,6vw,60px);font-variant-numeric:tabular-nums}#iw.pc{font:400 clamp(40px,6vw,60px)/1 "Do Hyeon","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}#title .small{margin:22px auto 0;max-width:30em}
+.cn{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:16px;font-size:13px;min-height:36px;padding:7px 12px;color:var(--dim)}.cn.r{left:auto;right:16px}.cn.m{left:50%;transform:translateX(-50%)}.cn.t{left:auto;right:16px;bottom:auto;top:16px}#lang{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh}#lang h2{font-family:"Mak","LG",sans-serif;font-size:clamp(46px,10vh,96px);letter-spacing:.06em;color:#f3ede8}#langs{display:flex;flex-direction:column;align-items:center;gap:.6vh}#langs button{font:400 clamp(28px,5.4vh,48px)/1.25 "LG","Mak",sans-serif;background:none;color:#a79f98;padding:4px 34px;min-height:0;transition:color .15s}#langs button[lang=es]{font-family:"LGE",sans-serif;font-size:clamp(23px,4.4vh,39px)}#langs button:hover,#langs button:focus{color:#fff;outline:none;background:linear-gradient(90deg,transparent,rgba(150,14,20,.75) 22% 78%,transparent)}.col{display:grid;gap:10px;margin-top:18px}
+#intro{position:fixed;inset:0;z-index:5;--b:max(7vh,34px)}#intro::before,#intro::after{content:"";position:absolute;left:0;right:0;height:var(--b);background:#000}#intro.play{pointer-events:none}#intro.play::before,#intro.play::after{display:none}#intro.play #sk{pointer-events:auto}#hud:has(~#intro.play) #stat{display:none}#intro::before{top:0}#intro::after{bottom:0}
+#blk{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}#sub{position:absolute;left:50%;bottom:calc(var(--b) + 22px);transform:translateX(-50%);width:min(90vw,820px);text-align:center;font-size:clamp(18px,2.5vw,25px);font-weight:600;line-height:1.4;text-shadow:0 2px 12px #000,0 0 4px #000;transition:opacity .3s;opacity:0}#sub b{display:block;font-size:.66em;font-weight:600;color:var(--mint);margin-bottom:2px}
+#cap{position:absolute;left:max(4vw,20px);top:calc(var(--b) + 18px);font:400 clamp(20px,3vw,30px)/1.1 "Do Hyeon","Noto Sans KR",sans-serif;text-shadow:0 2px 10px #000;transition:opacity .8s;opacity:0}#iw{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;margin:0;padding:0 6vw;font-size:clamp(20px,3vw,30px);font-weight:600;transition:opacity .6s}#sk{position:absolute;right:16px;top:max(6px,calc(var(--b)/2 - 20px));min-height:38px;padding:7px 14px;font-size:14px}
+.how{display:grid;gap:7px;margin:20px 0 22px;padding:0;list-style:none}.how li{display:grid;grid-template-columns:92px 1fr;gap:12px}.how b{font-weight:800;color:var(--mint)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.small{font-size:14px;color:var(--dim)}
+.sheet{place-items:center;background:rgba(3,6,8,.78)}.sheet>div{width:min(100%,540px);background:#101719;border-radius:14px;padding:26px}
+.sheet h2{font-size:36px;margin-bottom:12px}.sheet ol{margin:0 0 14px;padding-left:1.4em}.sheet li{margin:8px 0}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;border-top:1px solid rgba(255,255,255,.1);cursor:pointer}.tg input{width:22px;height:22px;accent-color:var(--mint)}
+#bg{list-style:none;margin:0;padding:0}#bg li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}#bg span{font-size:14px;color:var(--dim);line-height:1.35}#bg b{display:block;color:var(--ink);font-size:16px}#bg button{padding:8px 13px;font-size:14px}#bg .on [data-s]{background:var(--mint);color:#0a1113;font-weight:800}.sheet h3{margin:18px 0 6px;font:400 24px/1.1 'Do Hyeon','Noto Sans KR',sans-serif}
+.seg{display:flex;gap:6px;margin:12px 0 18px}.seg button{flex:1;padding:8px}.seg [aria-pressed=true]{background:var(--mint);color:#0a1113;font-weight:800}
+#end h2{font-size:clamp(38px,8vw,58px)}#end p{margin:0 0 12px}#end .row{margin-top:18px}
+</style>
+<style>
+/* 붓글씨 화면: 홈, 설정, 수칙, 결과 */
+@font-face{font-family:"Mak";src:url(ui/brush.woff2) format("woff2");font-display:block}
+#title,#start,#menu,#menu h2,#evs h2,#evs button,#iw.pc,#title .cn,#cred h2,#cred button,#rules h2,#rules h3,#rules .go,#end h2,#end button{font-family:"Mak","East Sea Dokdo","Do Hyeon","Noto Sans KR",cursive;font-weight:400}
+#title{display:grid;place-items:center;padding:max(2vh,10px) 14px max(5vh,40px);background:radial-gradient(ellipse at 50% 46%,rgba(3,5,8,.66),rgba(3,5,8,.34) 60%,rgba(3,5,8,.70))}
+#tm{display:grid;justify-items:center;width:100%}#title h1,#title.first h1,#title.load h1{position:relative;top:-6.5vh;margin:0 0 2.6vh;line-height:0;font-size:0}#title h1 img{display:block;width:clamp(200px,29vw,340px);height:auto}
+#ask,#title.first #ask{margin:0;font:inherit;font-size:clamp(20px,4.34vh,38px);line-height:1;color:#efe9e4;text-shadow:0 2px 12px #000}
+.go,#title .cn,#menu button,#evs button,#cred button,#end button{isolation:isolate}
+/* 붓자국 단추 */
+#start,#menu button,#evs button,#cred button,#rules .go,#end button{position:relative;background:none;color:#f3ede8;border-radius:0;box-shadow:none;font-weight:400;text-shadow:0 2px 6px rgba(0,0,0,.75)}
+#start::before,#menu button::before,#evs button::before,#cred button::before,#rules .go::before,#end button::before{content:"";position:absolute;z-index:-1;inset:-4px -8px;background:#3a3d42;-webkit-mask:url(ui/stroke.webp) center/100% 100% no-repeat;mask:url(ui/stroke.webp) center/100% 100% no-repeat;transition:background .15s,transform .15s}
+#start::before,#menu .go::before,#evs .go::before,#rules .go::before,#end .go::before,.seg [aria-pressed=true]::before{background:linear-gradient(100deg,#c5161c,#7d0b10)!important}
+#start:hover::before,#menu .go:hover::before,#rules .go:hover::before,#end .go:hover::before{background:linear-gradient(100deg,#ee2a2c,#a30f15)!important;transform:scale(1.04)}
+#menu button:not(.go):hover::before,#evs button:not(.go):hover::before,#cred button:hover::before,#end button:not(.go):hover::before{background:#5a5e65}
+#start{min-width:min(255px,60vw);min-height:0;margin:1.2vh 0 0;padding:.06em .5em .1em;font-size:clamp(38px,8.8vh,78px);line-height:1;letter-spacing:.04em}
+#title.load #start,#title.load #start:disabled{font-size:clamp(52px,13vh,112px);letter-spacing:.02em;color:#f3ede8;padding-bottom:.1em}#title.load #start::before{display:none}
+#title .small{word-break:keep-all;text-wrap:balance;margin:1.2vh auto 0;max-width:none;font-size:clamp(16px,2.35vh,20px);line-height:1.15;color:#c6beba;text-shadow:0 1px 6px #000}#title #soft{max-width:34em}
+#title .cn{z-index:2;background:none;min-height:40px;padding:4px 8px;font-size:clamp(21px,3.4vh,29px);color:#a9a19e}#title .cn:hover{color:#ff5a4d}
+@media (max-aspect-ratio:1/1){#title h1{margin-bottom:26px!important}#start{margin-top:18px}#title .small{margin-top:18px}}
+.sheet{background:rgba(2,3,5,.80)}.sheet>div{background:radial-gradient(ellipse at 100% 0,rgba(120,10,14,.30),transparent 55%),#0b0c0f;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.07),0 24px 70px #000}
+#menu h2,#evs h2,#rules h2,#cred h2,#end h2{position:relative;width:fit-content;line-height:.95;padding-right:.35em;background:linear-gradient(176deg,#f5efea 52%,#d6202a 84%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#menu h2,#evs h2,#rules h2,#cred h2{font-size:74px;margin-bottom:6px}#end h2{font-size:clamp(52px,11vw,80px);margin-bottom:10px}
+#menu h3,#rules h3{font-family:"Mak","Do Hyeon",cursive;font-size:36px;line-height:1;margin:14px 0 4px;color:#e9e2dd}#rules h3{color:#e2323a}
+#menu .seg{gap:16px;margin:12px 6px 16px}#menu .seg button{font-size:36px;line-height:1;padding:6px 8px 9px;font-weight:400;color:#bdb6b2}#menu .seg [aria-pressed=true]{background:none;color:#fff}
+#iw.pc{font-size:clamp(52px,13vh,112px)}#iw.fx{font-family:"Mak","East Sea Dokdo","Do Hyeon","Noto Sans KR",cursive;font-weight:400;font-size:clamp(36px,5.4vw,74px);line-height:1.15;color:#f3ede8;text-shadow:0 2px 14px rgba(0,0,0,.8)}#iw.day{color:#2a2017;text-shadow:none}#iw.roll{top:0;transition:none}#iw.roll span,#iw.roll b{display:block;font-weight:400;margin:0 0 .9em;font-size:.72em}#iw.roll b{font-size:1.15em;margin:.4em 0 1.3em}#iw.roll small{display:block;font:500 clamp(13px,1.5vw,17px)/1.6 "Noto Sans KR",sans-serif;opacity:.7}#menu .small{font-size:25px;line-height:1.1;margin:0 0 6px}#menu .col,#evs .col{gap:18px;margin:22px 6px 4px}#evs .col button{font-size:36px;line-height:1;padding:7px 14px 10px}#menu .col button,#rules .go{font-size:42px;line-height:1;padding:8px 14px 12px}#rules .go{display:block;width:calc(100% - 12px);margin:18px 6px 2px}
+#cred button{font-size:32px;line-height:1;padding:7px 26px 10px;margin:10px 6px 2px}#end .row{gap:22px}#end button{font-size:32px;line-height:1;padding:8px 20px 11px}
+.how b{color:#e8dcd6}
+#rules>div{position:relative}#rules .pg{position:absolute;top:50%;margin-top:-34px;width:76px;height:68px;min-height:0;padding:12px 8px;background:none;z-index:2}#rules .pg svg{width:100%;height:100%;fill:none;stroke:#e2323a;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px #000);transition:stroke .15s}#rules .pg:hover svg{stroke:#ff5a4d}#rules .n{left:calc(100% + 10px)}#rules .n svg{animation:nud 1.3s ease-in-out infinite alternate}#rules .p{right:calc(100% + 10px)}@keyframes nud{to{transform:translateX(9px)}}#rules #r2 h2{font-size:clamp(46px,8vw,62px);line-height:1.05;margin-bottom:14px}html:is([lang=ja],[lang=zh-CN]) #rules #r2 h2{font-size:clamp(34px,6vw,46px);line-height:1.3}#rules #r2 li{margin:13px 0;font-size:17px}#rules .dot{display:flex;gap:9px;justify-content:center;margin:18px 0 0}#rules .dot i{width:8px;height:8px;border-radius:50%;background:#4a4744}#rules[data-p="1"] .dot i:first-child,#rules[data-p="2"] .dot i:last-child{background:#e2323a}
+@media (max-width:760px){#rules .pg{position:static;margin:8px 0 0;display:block}#rules .n{margin-left:auto}}@media (prefers-reduced-motion:reduce){#rules .n svg{animation:none}}
+html:not([lang=ko]) :is(#title .small){font-family:"Gothic A1",system-ui,sans-serif;font-size:clamp(13px,2.1vh,16px);line-height:1.6}html:is([lang=ja],[lang=zh-CN]) :is(#menu,#evs,#rules,#cred,#end) h2{line-height:1.18;font-size:clamp(44px,8vw,62px)}html:is([lang=en],[lang=es]) #end h2{font-size:clamp(40px,8vw,62px);line-height:1.1}
+@media (max-width:620px){#menu h2,#evs h2,#rules h2,#cred h2{font-size:60px}}
+</style>
+<div id="lang" role="dialog" aria-label="LANGUAGE" hidden><h2>LANGUAGE</h2><div id="langs"></div></div>
+<div class="ov load" id="title"><div id="tm">
+  <h1><img src="ui/logo.webp" alt="막차" width="1330" height="620" draggable="false"></h1>
+  <p id="ask">운행하시겠습니까?</p>
+  <button class="go" id="start" disabled>0%</button>
+  <p class="small" id="best">깜짝 놀라는 장면과 불이 꺼지는 장면이 있어요. 이어폰을 추천해요.</p>
+  <p class="small" id="soft" hidden>브라우저의 그래픽 가속이 꺼져 있어서 느릴 수 있어요. 브라우저 설정에서 "하드웨어 가속"을 켜 주세요.</p>
+</div><button class="cn" id="op" hidden>오프닝 다시 보기</button><button class="cn t" id="lg" lang="en">LANGUAGE</button><button class="cn r" id="ci" aria-label="이 게임에 쓴 재료">만든 재료</button></div>
+
+<div id="intro" hidden><div id="sub" role="status"></div><div id="cap"></div><div id="blk"></div><p id="iw"></p><button id="sk">건너뛰기</button></div>
+
+<div class="ov sheet" id="rules" hidden><div><section id="r1">
+  <h2>기사 수칙</h2>
+  <ul class="how">
+    <li><b>운전</b><span>← → 또는 A D. 휴대폰은 화살표 버튼. 앞차와 공사장을 피하세요.</span></li>
+    <li><b>룸미러</b><span>Space를 누르는 동안(휴대폰은 아래 버튼) 뒤를 봐요. 그때는 앞이 안 보여요.</span></li>
+    <li><b>하차</b><span>룸미러 속 승객을 누르고 ‘하차시키기’. 한 정류장에서 2명까지 고를 수 있어요. 취소할 수 없고, 사람을 세 번 내리게 하면 끝나요.</span></li>
+    <li><b>정류장</b><span>3차선에 붙어야 서요. 놓치면 차량이 1 줄어요. 종점 청량리까지 살아서 가세요.</span></li>
+  </ul>
+  <button class="pg n" id="rn" aria-label="그것을 알아보는 법"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 26 C20 21 36 22 57 24 M39 6 C44 14 50 20 59 24 C50 29 44 35 40 43"/></svg></button></section><section id="r2" hidden>
+  <h2>그것을 알아보는 법</h2>
+  <ol>
+    <li>사람은 <b>정류장에서만</b> 자리를 옮긴다. 달리는 중에 바뀌었다면 그것이다.</li>
+    <li>버스가 흔들려도 <b>몸이 흔들리지 않는다.</b></li>
+    <li>룸미러에서 <b>계속 눈이 마주친다.</b> 사람은 잠깐만 본다.</li>
+    <li><b>꺼진 휴대폰</b>을 계속 들여다본다.</li>
+    <li>실내등이 나갔을 때 <b>혼자 서 있다.</b></li>
+  </ol>
+  <p class="small">그것은 이 중 두세 가지를 보인다. 가끔은 둘이 타기도 한다. 들키면 통로로 걸어온다. 1초 이상 쳐다보면 멈칫하는데, 멀리 있을 땐 짧게, 가까이 있을 땐 길게 멈춘다.</p>
+  <button class="go" id="rx">운행 시작</button><button class="pg p" id="rp" aria-label="기사 수칙"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M60 26 C44 21 28 22 7 24 M25 6 C20 14 14 20 5 24 C14 29 20 35 24 43"/></svg></button></section>
+  <p class="dot" aria-hidden="true"><i></i><i></i></p>
+</div></div>
+
+<div class="ov sheet" id="menu" hidden><div>
+  <h2>설정</h2>
+  <h3>화질</h3>
+  <div class="seg" id="q" role="group" aria-label="화질"><button data-q="low">낮음</button><button data-q="mid">중간</button><button data-q="high">높음</button></div>
+  <p class="small" id="sp">지금 속도: 운행을 시작하면 나와요</p>
+  <h3 lang="en">LANGUAGE</h3><div class="col"><button id="lgm" lang="en">LANGUAGE</button></div>
+  <div class="col"><button class="go" id="mx">계속하기</button><button id="hm">홈으로 돌아가기</button></div>
+</div></div>
+
+<div class="ov sheet" id="cred" hidden><div>
+  <h2>만든 재료</h2>
+  <p class="small">사람 모양: MakeHuman (CC0). 귀신 얼굴: ICT-FaceKit, © 2020 USC Institute for Creative Technologies (MIT License). 걷는 동작: mocap.cs.cmu.edu (NSF EIA-0196217 지원). 아스팔트 사진: asphalt_02, Babylon.js Assets 배포본 (CC BY 4.0). 제목 글꼴: 동해독도 (SIL OFL). 번역 글꼴: Yuji Boku, Ma Shan Zheng, M PLUS 1p, Noto Sans SC, Barlow (SIL OFL), Permanent Marker (Apache 2.0). 간판 글꼴: 검은고딕, 도현, 주아, 구기, 연성, 나눔손글씨 외 (SIL OFL). BGM: 이 게임을 위해 새로 만든 곡. 오프닝과 결말 목소리: Supertonic 3으로 만든 AI 음성 (OpenRAIL-M).</p>
+  <button id="cx">닫기</button>
+</div></div>
+
+<div class="ov sheet" id="end" hidden><div>
+  <p class="small" id="ek"></p><h2 id="eh"></h2><p id="ep"></p><p class="small" id="es"></p>
+  <div class="row"><button class="go" id="again">다시 운전하기</button><button id="eh2">홈으로</button><button id="copy">기록 복사</button></div>
+</div></div>
+
+<script>
+{ // 준비하다 문제가 생기면 화면에 알려 준다
+  const show = m => { if (window.__ready) return; window.__fail = 1; document.getElementById('start').textContent = '시작하지 못했어요'; document.getElementById('best').textContent = '이 문구를 복사해 알려 주세요: ' + m; };
+  addEventListener('error', e => { if (e.message || e.target?.tagName === 'SCRIPT') show(e.message || '파일을 못 읽음 ' + e.target.src); }, true); addEventListener('unhandledrejection', e => show(String(e.reason?.message || e.reason)));
+}
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
